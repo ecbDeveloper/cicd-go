@@ -1,0 +1,31 @@
+name: Deploy HML
+
+on:
+  workflow_call:
+    secrets:
+      RENDER_DEPLOY_HOOK:
+        required: true
+
+jobs:
+  deploy_hml:
+    name: Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - run: curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK }}
+
+  dast:
+    name: DAST
+    runs-on: ubuntu-latest
+    needs: deploy_hml
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: ZAP Scan
+        uses: zaproxy/action-baseline@v0.15.0
+        continue-on-error: true
+        with:
+          target: https://cicd-go-hml.onrender.com
+          fail_action: true

@@ -1,0 +1,23 @@
+name: CD
+
+on:
+  workflow_call:
+    secrets:
+      RENDER_DEPLOY_HOOK_HML:
+        required: true
+      RENDER_DEPLOY_HOOK_PRD:
+        required: true
+
+jobs:
+  deploy_hml:
+    name: Deploy HML With Dast
+    uses: ./.github/workflows/cd-hml.yml
+    secrets:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_HML }}
+
+  deploy_prd:
+    name: Deploy PRD
+    uses: ./.github/workflows/cd-prd.yml
+    needs: deploy_hml
+    secrets:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_PRD }}

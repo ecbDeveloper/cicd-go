@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  workflow_call:
+    secrets:
+      SONAR_TOKEN:
+        required: true
+      SEMGREP_APP_TOKEN:
+        required: true
+
+jobs:
+  unit_tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.2"
+          cache: true
+
+      - name: Install dependencies
+        run: go mod download
+
+      - name: Unit Test
+        run: go test ./...
+
+  lint_analyze:
+    name: Lint Analyze
+    needs: unit_tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Golang Setup
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.2"
+      - name: golangci_lint
+        uses: golangci/golangci-lint-action@v9
+
+  code_analyze:
+    name: Code Analyze
+    runs-on: ubuntu-latest
+    needs:
+      - unit_tests
+      - lint_analyze
+
+    steps:
+      - uses: SonarSource/sonarqube-scan-action@299e4b793aaa83bf2aba7c9c14bedbb485688ec4
+        with:
+          args: >
+            -Dsonar.projectKey=ecbDeveloper_exercicio-cicd-go
+            -Dsonar.organization=ecbdeveloper
+            -Dsonar.qualitygate.wait=true
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  security_testing:
+    name: SAST
+    runs-on: ubuntu-latest
+    needs:
+      - unit_tests
+      - lint_analyze
+      - code_analyze
+    container:
+      image: semgrep/semgrep
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Semgrep CI
+        run: semgrep ci
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN}}

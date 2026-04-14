@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:18
+    ports:
+      - 5433:5432
+    environment:
+      - POSTGRES_PASSWORD=${DB_PASS}
+      - POSRGRES_USER=${DB_USER}
+      - POSTGRES_DB=${DB_NAME}
+    volumes:
+      - pg-data:/var/lib/postgresql
+
+  pgadmin:
+    image: dpage/pgadmin4:9.14.0
+    ports:
+      - 15432:80
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@admin.com
+      - PGADMIN_DEFAULT_PASSWORD=Admin@123
+    depends_on:
+      - db
+  api:
+    ports:
+      - 3000:3000
+    build:
+      context: .
+    environment:
+      - DB_HOST=${DB_HOST}
+      - DB_PASS=${DB_PASS}
+      - DB_USER=${DB_USER}
+      - DB_NAME=${DB_NAME}
+      - DB_PORT=${DB_PORT}
+    depends_on:
+      - db
+
+volumes:
+  pg-data:

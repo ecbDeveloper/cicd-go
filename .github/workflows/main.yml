@@ -1,0 +1,49 @@
+name: CI/CD And Container Pipeline
+run-name: Deploy by @${{ github.actor }}
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.2"
+          cache: true
+
+      - name: build
+        run: go build -o ./api ./cmd/api/main.go
+
+  ci:
+    name: CI Workflow
+    needs: build
+    uses: ./.github/workflows/ci.yml
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+
+  container:
+    name: Container
+    needs: build
+    uses: ./.github/workflows/container.yml
+
+  cd:
+    name: CD
+    needs:
+      - build
+      - ci
+    uses: ./.github/workflows/cd.yml
+    secrets:
+      RENDER_DEPLOY_HOOK_HML: ${{ secrets.RENDER_DEPLOY_HOOK_HML }}
+      RENDER_DEPLOY_HOOK_PRD: ${{ secrets.RENDER_DEPLOY_HOOK_PRD }}
